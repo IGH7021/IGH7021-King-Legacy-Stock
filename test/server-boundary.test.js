@@ -58,6 +58,38 @@ test("static requests cannot access test files or nested test paths", async () =
   assert.equal(publicAsset.statusCode, 200);
 });
 
+test("Android API requests allow Capacitor CORS without granting it to other origins", async () => {
+  await listening;
+  const preflight = await request("/api/auth/mobile-session", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://localhost",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization,content-type,x-kls-mobile",
+    },
+  });
+  assert.equal(preflight.statusCode, 204);
+  assert.equal(preflight.headers["access-control-allow-origin"], "https://localhost");
+  assert.equal(preflight.headers["access-control-allow-credentials"], "true");
+  assert.match(preflight.headers["access-control-allow-methods"], /\bPOST\b/);
+  for (const header of ["authorization", "content-type", "x-kls-mobile"]) {
+    assert.ok(preflight.headers["access-control-allow-headers"].toLowerCase().includes(header));
+  }
+
+  const apiResponse = await request("/api/config", { headers: { Origin: "https://localhost" } });
+  assert.equal(apiResponse.headers["access-control-allow-origin"], "https://localhost");
+  assert.equal(apiResponse.headers["access-control-allow-credentials"], "true");
+
+  const untrusted = await request("/api/auth/mobile-session", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://untrusted.example",
+      "Access-Control-Request-Method": "POST",
+    },
+  });
+  assert.equal(untrusted.headers["access-control-allow-origin"], undefined);
+});
+
 test("Android admin OAuth returns a one-time app session code", async () => {
   await listening;
   const originalFetch = global.fetch;

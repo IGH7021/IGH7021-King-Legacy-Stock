@@ -32,6 +32,15 @@ const sessions = new Map();
 const revokedSessions = new Set();
 const mobileAdminAuthCodes = new Map();
 const MOBILE_APP_URL = "com.igh7021.kinglegacystock://auth";
+const MOBILE_WEB_ORIGIN = "https://localhost";
+const MOBILE_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": MOBILE_WEB_ORIGIN,
+  "Access-Control-Allow-Credentials": "true",
+  "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization,Content-Type,X-KLS-Mobile",
+  "Access-Control-Max-Age": "600",
+  Vary: "Origin",
+};
 const MIME_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 const SECURITY_HEADERS = { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=()" };
 
@@ -313,7 +322,18 @@ function passwordHash(password, salt = crypto.randomBytes(16).toString("hex")) {
 function passwordMatches(password, user) { const candidate = passwordHash(password, user.salt).hash; return crypto.timingSafeEqual(Buffer.from(candidate, "hex"), Buffer.from(user.passwordHash, "hex")); }
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
-  if (request.method === "OPTIONS") { response.writeHead(204, { ...SECURITY_HEADERS, Allow: "GET,POST,PUT,DELETE,OPTIONS" }); return response.end(); }
+  const isMobileApiRequest = request.headers.origin === MOBILE_WEB_ORIGIN && url.pathname.startsWith("/api/");
+  if (isMobileApiRequest) {
+    for (const [name, value] of Object.entries(MOBILE_CORS_HEADERS)) response.setHeader(name, value);
+  }
+  if (request.method === "OPTIONS") {
+    response.writeHead(204, {
+      ...SECURITY_HEADERS,
+      Allow: "GET,POST,PUT,DELETE,OPTIONS",
+      ...(isMobileApiRequest ? MOBILE_CORS_HEADERS : {}),
+    });
+    return response.end();
+  }
   if (url.pathname === "/api/config" && request.method === "GET") return json(response, 200, { githubConfigured: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET && process.env.GITHUB_ADMIN_USERNAME && process.env.GITHUB_OAUTH_STATE_SECRET?.length >= 32), googleConfigured: providerConfigured("google"), discordConfigured: providerConfigured("discord"), googleRedirectUri: providerConfigured("google") ? providerSettings("google").redirectUri : null, discordRedirectUri: providerConfigured("discord") ? providerSettings("discord").redirectUri : null, supabaseConfigured: SUPABASE_ENABLED });
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
     const token = request.headers.authorization?.replace(/^Bearer\s+/i, "") || request.headers.cookie?.match(/(?:^|;\s*)igh_session=([^;]+)/)?.[1];
