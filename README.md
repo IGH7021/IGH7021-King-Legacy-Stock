@@ -65,6 +65,8 @@ npm run migrate:supabase
 
 แอปรองรับการย้อนกลับด้วยปุ่ม Android, เปิดลิงก์ภายนอกด้วยแท็บเบราว์เซอร์ และส่งออกไฟล์ผ่านเมนูแชร์ของ Android การยืนยัน OAuth จะกลับเข้าแอปด้วย custom URL scheme
 
+ดาวน์โหลด APK ทดสอบได้จาก [GitHub Pre-release v4.65](https://github.com/IGH7021/IGH7021-King-Legacy-Stock/releases/tag/v4.65) รุ่นนี้ใช้ debug signing และยังไม่ใช่รุ่นสำหรับลูกค้า; การติดตั้งทับรุ่นที่เซ็นด้วยคีย์อื่นอาจทำไม่ได้ และ Android GitHub Sign-in ต้องรอ deploy backend ที่อัปเดตแล้ว
+
 ### สร้าง APK สำหรับทดสอบ
 
 ต้องใช้ Node.js 24 ขึ้นไป, JDK 21 และ Android SDK Platform/Build Tools API 37 โดยคำสั่ง build จะเตรียมและซิงก์ไฟล์เว็บ พร้อมกำหนดเวอร์ชัน Android จาก `APP_VERSION` ใน `js/data.js`:
