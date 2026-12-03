@@ -3,6 +3,23 @@ const AUTH_KEY_KEY = "igh_kinglegacy_auth_key";
 let pendingAuthKey = "";
 let keyStatusTimer = null;
 const authApi = path => fetch(path, { headers: { "Content-Type": "application/json" } });
+function readOfflineLogin(key) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("igh_kinglegacy_offline_login") || "null");
+    if (!saved || typeof saved.key !== "string" || saved.key !== key) return null;
+    if (saved.expiresAt && Number(saved.expiresAt) <= Date.now()) return null;
+    return {
+      token: "offline",
+      ownerId: saved.ownerId || "offline",
+      keyId: saved.ownerId || "offline",
+      admin: Boolean(saved.admin),
+      expiresAt: saved.expiresAt || null,
+      user: saved.ownerId ? { nickname: saved.nickname || "ผู้ใช้ในเครื่อง" } : null,
+    };
+  } catch (_) {
+    return null;
+  }
+}
 async function readApiResponse(response) {
   const text = await response.text();
   try { return text ? JSON.parse(text) : {}; }
@@ -22,6 +39,16 @@ async function openApp(result) {
   localStorage.setItem(AUTH_TOKEN_KEY, result.token || "demo");
   if (pendingAuthKey) localStorage.setItem(AUTH_KEY_KEY, pendingAuthKey);
   else localStorage.removeItem(AUTH_KEY_KEY);
+  if (pendingAuthKey && result.token && result.token !== "demo") {
+    localStorage.setItem("igh_kinglegacy_offline_login", JSON.stringify({
+      key: pendingAuthKey,
+      ownerId: result.ownerId || result.user?.id || result.keyId || null,
+      nickname: result.user?.nickname || null,
+      expiresAt: result.expiresAt || null,
+      admin: Boolean(result.admin),
+      savedAt: Date.now(),
+    }));
+  }
   if (result.ownerId) localStorage.setItem("igh_kinglegacy_owner_id", result.ownerId);
   localStorage.setItem("igh_kinglegacy_auth_method", result.githubLogin ? "github" : "key");
   localStorage.setItem("igh_kinglegacy_is_admin", result.admin ? "1" : "0");
@@ -46,6 +73,11 @@ async function openApp(result) {
     sessionStorage.removeItem("igh_pending_admin_route");
   }
 }
+window.completeMobileAdminLogin = async result => {
+  pendingAuthKey = "";
+  await openApp(result);
+};
+window.showMobileAuthError = () => authMessage(t("auth_github_failed"));
 function startKeyStatus(expiresAt) {
   clearInterval(keyStatusTimer);
   const expiry = Number(expiresAt || localStorage.getItem("igh_kinglegacy_expires_at"));
@@ -133,7 +165,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch(`/api/auth/${provider}/verify`, { method: "POST", headers: { Authorization: `Bearer ${localStorage.getItem(AUTH_TOKEN_KEY) || ""}` } });
       const result = await readApiResponse(response);
       if (!response.ok) throw new Error(result.error === "IDENTITY_PROVIDER_NOT_CONFIGURED" ? t("auth_identity_provider_unconfigured") : t("auth_identity_start_failed"));
-      location.href = result.url;
+      if (window.mobileNative?.isNative) await window.mobileNative.openUrl(result.url);
+      else location.href = result.url;
     } catch (error) { authMessage(error.message); button.disabled = false; }
   }));
   document.querySelectorAll("[data-identity-unlink]").forEach(button => button.addEventListener("click", async () => {
@@ -148,7 +181,18 @@ document.addEventListener("DOMContentLoaded", () => {
   }));
   githubButton?.addEventListener("click", () => {
     sessionStorage.setItem("igh_pending_admin_route", "1");
-    location.href = "/api/auth/github";
+    const mobileQuery = window.mobileNative?.isNative ? "?mobile=1" : "";
+    const authPath = `/api/auth/github${mobileQuery}`;
+    const authUrl = typeof window.mobileApiUrl === "function" ? window.mobileApiUrl(authPath) : authPath;
+    if (window.mobileNative?.isNative) {
+      window.mobileNative.openUrl(authUrl).catch(error => {
+        console.error("Could not open administrator sign-in:", error);
+        sessionStorage.removeItem("igh_pending_admin_route");
+        authMessage(t("auth_github_failed"));
+      });
+    } else {
+      location.href = authUrl;
+    }
   });
   if (new URLSearchParams(location.search).get("github") === "success") {
     fetch("/api/auth/session", { credentials: "same-origin" }).then(async response => {
@@ -174,6 +218,15 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("auth-key-form").addEventListener("submit", async event => {
     event.preventDefault(); pendingAuthKey = document.getElementById("auth-key").value.trim();
     try {
+      if (!navigator.onLine) {
+        const offlineResult = readOfflineLogin(pendingAuthKey);
+        if (offlineResult) {
+          await openApp(offlineResult);
+          toast(t("auth_offline_login"), "success");
+          return;
+        }
+        throw new Error(t("auth_offline_login_unavailable"));
+      }
       const response = await postAuth("/api/auth/key", { key: pendingAuthKey });
       const result = await readApiResponse(response);
       if (!response.ok) throw new Error(result.error === "KEY_INVALID_OR_EXPIRED" ? t("auth_key_invalid") : t("auth_key_check_failed"));
@@ -184,7 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
       await openApp(loginResult);
     } catch (error) { authMessage(error.message); }
   });
-  document.querySelectorAll("#logout-btn, #mobile-logout-btn").forEach(button => button.addEventListener("click", async () => { await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {}); localStorage.removeItem(AUTH_TOKEN_KEY); localStorage.removeItem(AUTH_KEY_KEY); localStorage.removeItem("igh_kinglegacy_is_admin"); localStorage.removeItem("igh_kinglegacy_expires_at"); localStorage.removeItem("igh_kinglegacy_owner_id"); localStorage.removeItem("igh_kinglegacy_auth_method"); location.reload(); }));
+  document.querySelectorAll("#logout-btn, #mobile-logout-btn").forEach(button => button.addEventListener("click", async () => { await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: { Authorization: `Bearer ${localStorage.getItem(AUTH_TOKEN_KEY) || ""}` } }).catch(() => {}); localStorage.removeItem(AUTH_TOKEN_KEY); localStorage.removeItem(AUTH_KEY_KEY); localStorage.removeItem("igh_kinglegacy_is_admin"); localStorage.removeItem("igh_kinglegacy_expires_at"); localStorage.removeItem("igh_kinglegacy_owner_id"); localStorage.removeItem("igh_kinglegacy_auth_method"); location.reload(); }));
   if (localStorage.getItem(AUTH_TOKEN_KEY) && localStorage.getItem(AUTH_KEY_KEY)) {
     pendingAuthKey = localStorage.getItem(AUTH_KEY_KEY);
     postAuth("/api/auth/key", { key: pendingAuthKey }).then(async response => {

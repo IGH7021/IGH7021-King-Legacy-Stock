@@ -1,9 +1,41 @@
 const STORAGE_KEY = "igh_kinglegacy_state";
 const THEME_KEY = "igh_theme";
 const LANG_KEY = "igh_lang";
-const APP_VERSION = "V.4.63";
+const APP_VERSION = "V.4.65";
 const STATE_SCHEMA_VERSION = 6;
 const APP_CHANGELOG = [
+  {
+    version: "V.4.65",
+    date: "2026-12-04",
+    changes: {
+      th: [
+        "เพิ่มแอป Android ที่บรรจุหน้าเว็บและไฟล์หลักไว้ในแอป พร้อมปรับการย้อนกลับ ดาวน์โหลดไฟล์ และเข้าสู่ระบบ OAuth สำหรับมือถือ",
+      ],
+      en: [
+        "Added an Android app bundling the website and its core assets, with mobile back navigation, file sharing, and OAuth sign-in handoff.",
+      ],
+    },
+  },
+  {
+    version: "V.4.64",
+    date: "2026-12-03",
+    changes: {
+      th: [
+        "ปรับราคาขายสูตรคราฟและจำนวนชิ้นคราฟพร้อมกันได้แม่นยำกว่าเดิม",
+        "ดึงสูตรวัตถุดิบคราฟเฉพาะที่ต้องคราฟเท่านั้นเข้ามาอัตโนมัติ และแสดงเฉพาะชื่อเมื่อตอนนี้ยังไม่มีสูตร",
+        "คงหมวดหมู่เดิมระหว่างแก้ไขสินค้าและเพิ่มสถิติรายการขายรายวันกลับมา 4 การ์ด",
+        "แก้การสำรองข้อมูลให้ทำงานแม้ดึงข้อมูลบัญชีหรือเชื่อมอินเทอร์เน็ตไม่ได้",
+        "ปรับออฟไลน์และหน้าติดตั้ง Windows ให้ใช้งานสบายขึ้น",
+      ],
+      en: [
+        "Improved crafting sale prices and batch quantities.",
+        "Automatically loads nested recipes for craft-only ingredients and shows a name-only entry when no recipe is available.",
+        "Preserves product categories during editing and restores four today-sales cards.",
+        "Made account backup export resilient to offline identity API failures.",
+        "Improved offline use and the Windows installer experience.",
+      ],
+    },
+  },
   {
     version: "V.4.63",
     date: "2026-11-19",

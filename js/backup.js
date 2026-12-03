@@ -1,4 +1,8 @@
-function downloadFile(filename, content, mime) {
+async function downloadFile(filename, content, mime) {
+  if (window.mobileNative?.isNative) {
+    await window.mobileNative.shareFile(filename, content, mime);
+    return;
+  }
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -37,11 +41,14 @@ async function exportBackup() {
   try {
     let linkedIdentities = [];
     if (localStorage.getItem(AUTH_KEY_KEY)) {
-      const response = await fetch("/api/auth/identities", {
-        headers: { Authorization: `Bearer ${localStorage.getItem(AUTH_TOKEN_KEY) || ""}` },
-      });
-      if (!response.ok) throw new Error("Could not load verified account details");
-      linkedIdentities = normalizeBackupIdentities(await response.json());
+      try {
+        const response = await fetch("/api/auth/identities", {
+          headers: { Authorization: `Bearer ${localStorage.getItem(AUTH_TOKEN_KEY) || ""}` },
+        });
+        if (response.ok) linkedIdentities = normalizeBackupIdentities(await response.json());
+      } catch (identityError) {
+        console.warn("Verified identity details could not be fetched; exporting local backup.", identityError);
+      }
     }
     const previousIdentities = normalizeBackupIdentities(state.portableAccount?.identityProfiles);
     const identityProfiles = [...previousIdentities];
@@ -52,7 +59,10 @@ async function exportBackup() {
     });
     addBackupActivity("exported");
     saveState();
-    if (typeof syncAccountState === "function") await syncAccountState();
+    if (typeof syncAccountState === "function") {
+      try { await syncAccountState(); }
+      catch (syncError) { console.warn("Backup export continued after account sync failure.", syncError); }
+    }
     const backup = {
       format: "igh7021-kinglegacy-backup",
       backupVersion: 3,
@@ -67,7 +77,7 @@ async function exportBackup() {
         requiresReverification: identityProfiles.length > 0,
       },
     };
-    downloadFile("IGH7021_KingLegacy_Backup.json", JSON.stringify(backup, null, 2), "application/json");
+    await downloadFile("IGH7021_KingLegacy_Backup.json", JSON.stringify(backup, null, 2), "application/json");
     toast(t("toast_backup_exported"));
   } catch (error) {
     console.error("exportBackup error:", error);
@@ -115,7 +125,7 @@ function csvEscape(v) {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g,'""')}"` : s;
 }
 
-function exportProductsCSV() {
+async function exportProductsCSV() {
   const header = ["id","name","category","stock","sold","remaining","unitsPerBaht","gamePassGiftPrice","gamePassGiftStock","gamePassGiftRemaining","gamePassTradePrice","gamePassTradeStock","gamePassTradeRemaining","description"];
   const rows = state.products.map(p => [
     p.id,p.name,p.category,p.stock,p.sold,remaining(p),p.unitsPerBaht,
@@ -124,14 +134,24 @@ function exportProductsCSV() {
     p.description,
   ]);
   const csv = [header, ...rows].map(r => r.map(csvEscape).join(",")).join("\n");
-  downloadFile("IGH7021_Products.csv", "\uFEFF"+csv, "text/csv;charset=utf-8;");
-  toast(t("toast_products_csv_exported"));
+  try {
+    await downloadFile("IGH7021_Products.csv", "\uFEFF"+csv, "text/csv;charset=utf-8;");
+    toast(t("toast_products_csv_exported"));
+  } catch (error) {
+    console.error("exportProductsCSV error:", error);
+    toast(t("mobile_file_share_failed"), "error");
+  }
 }
 
-function exportSalesCSV() {
+async function exportSalesCSV() {
   const header = ["id","productName","deliveryMethod","quantity","money","rate","date","note"];
   const rows = state.sales.map(s => [s.id,s.productName,s.deliveryMethod || "",s.quantity,s.money,s.rate,fmtDate(s.date),s.note]);
   const csv = [header, ...rows].map(r => r.map(csvEscape).join(",")).join("\n");
-  downloadFile("IGH7021_Sales.csv", "\uFEFF"+csv, "text/csv;charset=utf-8;");
-  toast(t("toast_sales_csv_exported"));
+  try {
+    await downloadFile("IGH7021_Sales.csv", "\uFEFF"+csv, "text/csv;charset=utf-8;");
+    toast(t("toast_sales_csv_exported"));
+  } catch (error) {
+    console.error("exportSalesCSV error:", error);
+    toast(t("mobile_file_share_failed"), "error");
+  }
 }

@@ -313,12 +313,16 @@ html.light .nav-active { color: #312e81; }
 .auth-gate { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: radial-gradient(circle at 50% 20%, rgba(249,115,22,.12), transparent 35%), var(--bg); transition: opacity .35s ease, visibility .35s ease; }
 .auth-gate.auth-complete { opacity: 0; visibility: hidden; }
 .auth-card { position: relative; width: min(100%, 380px); padding: 2rem 1.5rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--bg-card); box-shadow: 0 20px 60px rgba(0,0,0,.25); overflow: hidden; }
+.auth-gate button { min-height: 3rem; }
 .auth-brand { display: grid; grid-template-columns: auto 1fr; column-gap: .6rem; align-items: center; margin-bottom: 1.5rem; font-size: 1.2rem; }
 .auth-brand span { grid-row: span 2; font-size: 2rem; }
 .auth-brand small { color: #94a3b8; font-size: .7rem; }
 .auth-card h1 { margin-bottom: .35rem; font-size: 1.5rem; font-weight: 700; }
 .auth-help { margin-bottom: 1.2rem; color: #94a3b8; font-size: .8rem; }
 .auth-form { display: grid; gap: 1.25rem; }
+.auth-form .enter { min-height: 3rem; padding: .75rem 1rem; border: 0; border-radius: .75rem; background: linear-gradient(90deg, #c2410c, #9a3412); color: #fff; font-weight: 700; cursor: pointer; }
+.auth-form .enter:hover:not(:disabled) { filter: brightness(1.08); }
+.auth-form .enter:disabled { opacity: .6; cursor: wait; }
 .auth-fields { gap: 1rem; }
 .auth-card .inputBox { width: 100%; }
 .auth-card .inputBox input { color: var(--text); border-color: var(--accent); }
@@ -669,6 +673,7 @@ html.light .custom-select-menu button:hover, html.light .custom-select-menu butt
 @media (max-width: 767px) {
   .hamburger-btn { display: flex; }
   .mobile-nav-spacer { width: 2rem; }
+  .cookie-banner button { min-height: 3rem; background: linear-gradient(90deg, #c2410c, #9a3412); }
   .button.back-to-top { right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); }
   .products-sticky-tools { top: 4.25rem; margin-inline: -.15rem; }
   .stock-tabs { border-radius: .8rem; }
@@ -681,7 +686,7 @@ html.light .custom-select-menu button:hover, html.light .custom-select-menu butt
 @media (pointer: coarse) {
   .hamburger-btn, .header-cart-toggle, .btn-primary, .seg-btn, .filter-chip, .date-nav-btn,
   .date-picker-trigger, .custom-select-trigger, .admin-section-tab,
-  .drawer-close, .drawer-link, .toast-dismiss { min-height: 2.75rem; }
+  .drawer-close, .drawer-link, .toast-dismiss, .cookie-banner button { min-height: 3rem; }
   .production-cart-quantity .number-stepper-btn { width: 2.75rem; min-width: 2.75rem; }
 }
 

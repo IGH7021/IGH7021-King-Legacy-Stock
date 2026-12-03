@@ -33,8 +33,8 @@ function renderDashboard() {
   const todayOrderCount = salesToday.length + farmOrdersToday.length + upgradeOrdersToday.length;
   document.getElementById("stat-today-sales").textContent = fmtBaht(Math.round(todayMoney * 100) / 100);
   document.getElementById("stat-today-qty").textContent = fmtNum(todayQty);
+  document.getElementById("stat-today-sale-count").textContent = fmtNum(salesToday.length);
   document.getElementById("stat-today-orders").textContent = fmtNum(todayOrderCount);
-  document.getElementById("stat-average-order").textContent = fmtBaht(todayOrderCount ? Math.round(todayMoney / todayOrderCount * 100) / 100 : 0);
   renderSalesChart();
   renderTimeline();
   renderBestSellers("dashboard-best-sellers", 5);

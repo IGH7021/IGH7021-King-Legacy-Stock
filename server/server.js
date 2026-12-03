@@ -30,6 +30,8 @@ const ONLINE_WINDOW = 90000;
 const presence = new Map();
 const sessions = new Map();
 const revokedSessions = new Set();
+const mobileAdminAuthCodes = new Map();
+const MOBILE_APP_URL = "com.igh7021.kinglegacystock://auth";
 const MIME_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 const SECURITY_HEADERS = { "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=()" };
 
@@ -197,8 +199,8 @@ function identityOwnerName(identities, keyId) {
     .map(identity => `${identity.provider}: ${identity.displayName}`)
     .join(" · ");
 }
-function createProviderState(provider, mode, session = null) {
-  const payload = Buffer.from(JSON.stringify({ provider, mode, keyId: session?.keyId || null, ownerId: session?.ownerId || null, issuedAt: Date.now(), nonce: crypto.randomBytes(18).toString("hex") })).toString("base64url");
+function createProviderState(provider, mode, session = null, mobile = false) {
+  const payload = Buffer.from(JSON.stringify({ provider, mode, keyId: session?.keyId || null, ownerId: session?.ownerId || null, mobile, issuedAt: Date.now(), nonce: crypto.randomBytes(18).toString("hex") })).toString("base64url");
   const signature = crypto.createHmac("sha256", process.env.GITHUB_OAUTH_STATE_SECRET).update(payload).digest("hex");
   return `${payload}.${signature}`;
 }
@@ -236,18 +238,24 @@ function profileAvatar(value) {
   if (!width || !height || width > 150 || height > 150) throw new Error("INVALID_PROFILE_IMAGE");
   return value;
 }
-function createOAuthState() {
+function createOAuthState(mobile = false) {
   const timestamp = String(Date.now()); const nonce = crypto.randomBytes(24).toString("hex");
-  const message = `${timestamp}.${nonce}`;
+  const client = mobile ? "android" : "web";
+  const message = `${timestamp}.${nonce}.${client}`;
   const signature = crypto.createHmac("sha256", process.env.GITHUB_OAUTH_STATE_SECRET).update(message).digest("hex");
   return `${message}.${signature}`;
 }
-function validOAuthState(value) {
-  const [timestamp, nonce, signature] = String(value || "").split(".");
-  if (!timestamp || !nonce || !signature || Date.now() - Number(timestamp) > 600000 || Number(timestamp) > Date.now()) return false;
-  const expected = crypto.createHmac("sha256", process.env.GITHUB_OAUTH_STATE_SECRET).update(`${timestamp}.${nonce}`).digest();
+function readOAuthState(value) {
+  const [timestamp, nonce, client, signature] = String(value || "").split(".");
+  if (!timestamp || !nonce || !["web", "android"].includes(client) || !signature || Date.now() - Number(timestamp) > 600000 || Number(timestamp) > Date.now()) return null;
+  const expected = crypto.createHmac("sha256", process.env.GITHUB_OAUTH_STATE_SECRET).update(`${timestamp}.${nonce}.${client}`).digest();
   const received = Buffer.from(signature, "hex");
-  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received) ? { mobile: client === "android" } : null;
+}
+function identityRedirect(state, result) {
+  const destination = state?.mobile ? new URL(MOBILE_APP_URL) : new URL(`${APP_ORIGIN}/Settings`);
+  destination.searchParams.set("identity", result);
+  return destination.toString();
 }
 function makeKey(data, permanent, admin = false) {
   const sequence = String(data.keys.length + 1).padStart(6, "0");
@@ -308,7 +316,8 @@ const server = http.createServer(async (request, response) => {
   if (request.method === "OPTIONS") { response.writeHead(204, { ...SECURITY_HEADERS, Allow: "GET,POST,PUT,DELETE,OPTIONS" }); return response.end(); }
   if (url.pathname === "/api/config" && request.method === "GET") return json(response, 200, { githubConfigured: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET && process.env.GITHUB_ADMIN_USERNAME && process.env.GITHUB_OAUTH_STATE_SECRET?.length >= 32), googleConfigured: providerConfigured("google"), discordConfigured: providerConfigured("discord"), googleRedirectUri: providerConfigured("google") ? providerSettings("google").redirectUri : null, discordRedirectUri: providerConfigured("discord") ? providerSettings("discord").redirectUri : null, supabaseConfigured: SUPABASE_ENABLED });
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
-    const token = request.headers.cookie?.match(/(?:^|;\s*)igh_session=([^;]+)/)?.[1]; if (token) { sessions.delete(token); revokedSessions.add(token); }
+    const token = request.headers.authorization?.replace(/^Bearer\s+/i, "") || request.headers.cookie?.match(/(?:^|;\s*)igh_session=([^;]+)/)?.[1];
+    if (token) { sessions.delete(token); revokedSessions.add(token); }
     response.writeHead(204, { "Set-Cookie": "igh_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" }); return response.end();
   }
   const identityVerifyRoute = url.pathname.match(/^\/api\/auth\/(google|discord)\/verify$/);
@@ -323,14 +332,14 @@ const server = http.createServer(async (request, response) => {
     destination.searchParams.set("redirect_uri", settings.redirectUri);
     destination.searchParams.set("response_type", "code");
     destination.searchParams.set("scope", provider === "google" ? "openid email profile" : "identify email");
-    destination.searchParams.set("state", createProviderState(provider, "verify", session));
+    destination.searchParams.set("state", createProviderState(provider, "verify", session, request.headers["x-kls-mobile"] === "android"));
     return json(response, 200, { url: destination.toString() });
   }
   const identityCallbackRoute = url.pathname.match(/^\/api\/auth\/(google|discord)\/callback$/);
   if (identityCallbackRoute && request.method === "GET") {
     const provider = identityCallbackRoute[1];
     const state = readProviderState(url.searchParams.get("state"), provider);
-    if (!state || state.mode !== "verify" || url.searchParams.has("error")) { response.writeHead(302, { Location: `${APP_ORIGIN}/Settings?identity=failed` }); return response.end(); }
+    if (!state || state.mode !== "verify" || url.searchParams.has("error")) { response.writeHead(302, { Location: identityRedirect(state, "failed") }); return response.end(); }
     try {
       const settings = providerSettings(provider);
       const tokenResponse = await fetch(provider === "google" ? "https://oauth2.googleapis.com/token" : "https://discord.com/api/oauth2/token", {
@@ -351,13 +360,13 @@ const server = http.createServer(async (request, response) => {
       if (!identity.providerUserId) throw new Error("Provider profile has no account id");
       const data = await getAuthData();
       const key = data.keys.find(item => item.id === state.keyId);
-      if (!key || !validKey(key) || !state.ownerId) { response.writeHead(302, { Location: `${APP_ORIGIN}/Settings?identity=key-expired` }); return response.end(); }
+      if (!key || !validKey(key) || !state.ownerId) { response.writeHead(302, { Location: identityRedirect(state, "key-expired") }); return response.end(); }
       await saveIdentity({ ...identity, id: crypto.randomUUID(), keyId: key.id, originalKeyId: key.id, ownerId: state.ownerId, linkedAt: Date.now() });
-      response.writeHead(302, { Location: `${APP_ORIGIN}/Settings?identity=verified` }); return response.end();
+      response.writeHead(302, { Location: identityRedirect(state, "verified") }); return response.end();
     } catch (error) {
       console.error(`${provider} identity verification failed:`, error.message);
       const code = error.message === "IDENTITY_ALREADY_LINKED" || error.message === "KEY_PROVIDER_ALREADY_LINKED" ? "conflict" : "failed";
-      response.writeHead(302, { Location: `${APP_ORIGIN}/Settings?identity=${code}` }); return response.end();
+      response.writeHead(302, { Location: identityRedirect(state, code) }); return response.end();
     }
   }
   if (url.pathname === "/api/auth/identities" && request.method === "GET") {
@@ -376,7 +385,8 @@ const server = http.createServer(async (request, response) => {
   }
   if (url.pathname === "/api/auth/github" && request.method === "GET") {
     if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET || !process.env.GITHUB_ADMIN_USERNAME || !process.env.GITHUB_OAUTH_STATE_SECRET || process.env.GITHUB_OAUTH_STATE_SECRET.length < 32) return json(response, 503, { error: "GITHUB_OAUTH_NOT_CONFIGURED" });
-    const state = createOAuthState();
+    const mobile = url.searchParams.get("mobile") === "1";
+    const state = createOAuthState(mobile);
     const callback = `${APP_ORIGIN}/api/auth/github/callback`;
     const destination = new URL("https://github.com/login/oauth/authorize");
     destination.searchParams.set("client_id", process.env.GITHUB_CLIENT_ID); destination.searchParams.set("redirect_uri", callback); destination.searchParams.set("scope", "read:user user:email"); destination.searchParams.set("state", state);
@@ -384,7 +394,8 @@ const server = http.createServer(async (request, response) => {
   }
   if (url.pathname === "/api/auth/github/callback" && request.method === "GET") {
     const state = url.searchParams.get("state");
-    if (!validOAuthState(state) || url.searchParams.has("error")) { response.writeHead(302, { Location: `${APP_ORIGIN}/?github=failed` }); return response.end(); }
+    const oauthState = readOAuthState(state);
+    if (!oauthState || url.searchParams.has("error")) { response.writeHead(302, { Location: `${APP_ORIGIN}/?github=failed` }); return response.end(); }
     try {
       const tokenResponse = await fetch("https://github.com/login/oauth/access_token", { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify({ client_id: process.env.GITHUB_CLIENT_ID, client_secret: process.env.GITHUB_CLIENT_SECRET, code: url.searchParams.get("code"), state }) });
       const tokenBody = await tokenResponse.json(); if (!tokenResponse.ok || !tokenBody.access_token) throw new Error("GitHub token exchange failed");
@@ -392,8 +403,35 @@ const server = http.createServer(async (request, response) => {
       const profile = await profileResponse.json();
       if (!profileResponse.ok || String(profile.login).toLowerCase() !== String(process.env.GITHUB_ADMIN_USERNAME).toLowerCase()) throw new Error("GitHub account is not authorized");
       const sessionToken = createSignedAdminSession(profile);
+      if (oauthState.mobile) {
+        const now = Date.now();
+        for (const [code, auth] of mobileAdminAuthCodes) if (auth.expiresAt <= now) mobileAdminAuthCodes.delete(code);
+        const code = crypto.randomBytes(32).toString("base64url");
+        mobileAdminAuthCodes.set(code, { token: sessionToken, expiresAt: now + 60000 });
+        response.writeHead(302, { Location: `${MOBILE_APP_URL}?github=code&code=${encodeURIComponent(code)}` }); return response.end();
+      }
       response.writeHead(302, { Location: `${APP_ORIGIN}/?github=success`, "Set-Cookie": `igh_session=${sessionToken}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${APP_ORIGIN.startsWith("https:") ? "; Secure" : ""}` }); return response.end();
-    } catch (error) { console.error("GitHub OAuth failed:", error.message); response.writeHead(302, { Location: `${APP_ORIGIN}/?github=failed` }); return response.end(); }
+    } catch (error) {
+      console.error("GitHub OAuth failed:", error.message);
+      const destination = oauthState.mobile ? new URL(MOBILE_APP_URL) : new URL(APP_ORIGIN);
+      destination.searchParams.set("github", "failed");
+      response.writeHead(302, { Location: destination.toString() }); return response.end();
+    }
+  }
+  if (url.pathname === "/api/auth/mobile-session" && request.method === "POST") {
+    let body;
+    try { body = await requestBody(request); }
+    catch (error) { return json(response, 400, { error: "INVALID_MOBILE_AUTH_CODE" }); }
+    const code = typeof body.code === "string" ? body.code : "";
+    const pending = mobileAdminAuthCodes.get(code);
+    if (!pending || pending.expiresAt <= Date.now()) {
+      if (pending) mobileAdminAuthCodes.delete(code);
+      return json(response, 401, { error: "MOBILE_AUTH_CODE_INVALID_OR_EXPIRED" });
+    }
+    mobileAdminAuthCodes.delete(code);
+    const session = sessionFromRequest({ headers: { authorization: `Bearer ${pending.token}` } });
+    if (!session?.admin) return json(response, 401, { error: "MOBILE_ADMIN_SESSION_INVALID" });
+    return json(response, 200, { token: pending.token, admin: true, ownerId: session.ownerId, githubLogin: session.githubLogin });
   }
   if (url.pathname === "/api/auth/session" && request.method === "GET") {
     const session = sessionFromRequest(request); if (!session || !(await sessionHasActiveKey(session))) return json(response, 401, { error: "SESSION_INVALID" });

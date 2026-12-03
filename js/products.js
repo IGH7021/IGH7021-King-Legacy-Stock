@@ -568,6 +568,7 @@ function openEditProductModal(id) {
   f.name.value = p.name;
   renderCategoryOptions();
   f.category.value = p.category;
+  syncCustomSelect(f.category);
   f.rarity.value = p.rarity || "none";
   f.tradeability.value = p.tradeability || "tradable";
   syncCustomSelect(f.tradeability);

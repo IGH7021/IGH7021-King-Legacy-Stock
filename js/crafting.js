@@ -36,6 +36,7 @@ function recipeVariant(recipe, index = 0) {
   const variant = Number(index) === 0 ? recipe : recipe.alternatives?.[Number(index) - 1];
   return variant ? {
     ...recipe,
+    ...variant,
     ingredients: variant.ingredients,
     componentRecipes: Array.isArray(variant.componentRecipes) ? variant.componentRecipes : [],
   } : null;
@@ -148,9 +149,20 @@ function saveRecipeSalePrice(recipe) {
   const input = document.getElementById("craft-sale-price-input");
   const salePrice = Number(input?.value);
   if (!Number.isFinite(salePrice) || salePrice <= 0) { toast("กรุณากรอกราคาขายให้ถูกต้อง", "error"); return; }
-  recipe.salePrice = Math.round(salePrice * 100) / 100;
+  const normalizedPrice = Math.round(salePrice * 100) / 100;
+  const rootRecipe = getRecipes().find(item => item.name.toLowerCase() === recipe.name.toLowerCase());
+  if (rootRecipe) {
+    if (selectedRecipeVariantIndex === 0) rootRecipe.salePrice = normalizedPrice;
+    else {
+      rootRecipe.alternatives ||= [];
+      if (rootRecipe.alternatives[selectedRecipeVariantIndex - 1]) {
+        rootRecipe.alternatives[selectedRecipeVariantIndex - 1].salePrice = normalizedPrice;
+      }
+    }
+  }
+  recipe.salePrice = normalizedPrice;
   const output = recipeProduct(recipe);
-  if (output) output.unitsPerBaht = 1 / recipe.salePrice;
+  if (output) output.unitsPerBaht = 1 / normalizedPrice;
   state.recipes = getRecipes();
   saveState();
   renderCrafting();
@@ -383,10 +395,16 @@ function renderRecipeComponentEditor(componentRecipes, ingredients) {
   const materials = state.products.filter(product => product.category === "ของวัตถุดิบ")
     .sort((a, b) => a.name.localeCompare(b.name));
   const eligible = recipeCraftOnlyIngredientNames(ingredients);
+  const nameOnlyEligible = eligible.filter(name => {
+    const linked = (Array.isArray(componentRecipes) ? componentRecipes : [])
+      .some(component => String(component?.ingredientName || "").toLowerCase() === name.toLowerCase());
+    const nested = getRecipes().some(recipe => recipe.name.toLowerCase() === name.toLowerCase());
+    return !linked && !nested;
+  });
   const materialOptions = selectedName => `<option value="">เลือกวัตถุดิบ</option>${materials.map(product =>
     `<option value="${craftingEscape(product.name)}" ${product.name === selectedName ? "selected" : ""}>${craftingEscape(product.name)}</option>`,
   ).join("")}`;
-  container.innerHTML = (Array.isArray(componentRecipes) ? componentRecipes : []).map(component => {
+  const componentHtml = (Array.isArray(componentRecipes) ? componentRecipes : []).map(component => {
     const targets = [...new Set([...eligible, component.ingredientName].filter(Boolean))];
     const targetOptions = targets.map(name =>
       `<option value="${craftingEscape(name)}" ${name === component.ingredientName ? "selected" : ""}>${craftingEscape(name)}</option>`,
@@ -403,6 +421,10 @@ function renderRecipeComponentEditor(componentRecipes, ingredients) {
       <button type="button" data-add-component-material class="mt-2 text-xs text-indigo-200">+ เพิ่มวัตถุดิบ</button>
     </section>`;
   }).join("");
+  const nameOnlyHtml = nameOnlyEligible.map(name =>
+    `<section class="recipe-component-editor" data-component-name-only><strong class="text-xs">${craftingEscape(name)}</strong><p class="mt-1 text-[11px] text-slate-400">${t("craft_name_only_recipe")}</p></section>`,
+  ).join("");
+  container.innerHTML = componentHtml + nameOnlyHtml;
 }
 
 function syncRecipeVariantControls() {
@@ -412,6 +434,20 @@ function syncRecipeVariantControls() {
   const addComponentButton = document.getElementById("add-component-recipe-btn");
   if (!selector || !addButton || !removeButton || !addComponentButton) return;
   const ingredients = collectRecipeIngredients();
+  const variant = editingRecipeVariants[selectedRecipeVariantIndex];
+  if (variant) {
+    variant.componentRecipes ||= [];
+    for (const name of recipeCraftOnlyIngredientNames(ingredients)) {
+      if (variant.componentRecipes.some(component => String(component.ingredientName || "").toLowerCase() === name.toLowerCase())) continue;
+      const nestedRecipe = getRecipes().find(item => item.name.toLowerCase() === name.toLowerCase());
+      if (nestedRecipe?.ingredients?.length) {
+        variant.componentRecipes.push({
+          ingredientName: name,
+          ingredients: nestedRecipe.ingredients.map(item => [...item]),
+        });
+      }
+    }
+  }
   const existingComponents = new Set((editingRecipeVariants[selectedRecipeVariantIndex]?.componentRecipes || [])
     .map(component => String(component.ingredientName || "").toLowerCase()));
   const canAddComponent = recipeCraftOnlyIngredientNames(ingredients)
@@ -489,6 +525,9 @@ function handleRecipeEditorSubmit(event) {
       ingredients: component.ingredients.map(item => [...item]),
     })),
   }));
+  const existingAlternativePrices = editingRecipeName
+    ? (getRecipes().find(recipe => recipe.name === editingRecipeName)?.alternatives || []).map(variant => variant.salePrice)
+    : [];
   const payload = {
     name: form.name.value.trim(), category: form.category.value, rarity: form.rarity.value,
     ingredients: recipeVariants[0].ingredients,
@@ -496,7 +535,10 @@ function handleRecipeEditorSubmit(event) {
     ...(recipeVariants.length > 1 ? { alternatives: recipeVariants.slice(1).map(variant => ({
       ingredients: variant.ingredients,
       ...(variant.componentRecipes.length ? { componentRecipes: variant.componentRecipes } : {}),
-    })) } : {}),
+    })).map((variant, index) => {
+      const salePrice = existingAlternativePrices[index];
+      return salePrice ? { ...variant, salePrice } : variant;
+    }) } : {}),
     ...(existingRecipe?.salePrice ? { salePrice: existingRecipe.salePrice } : {}),
   };
   if (editingRecipeName) {

@@ -365,7 +365,7 @@ async function activateUserState(ownerId) {
   renderAccountState();
   if (stateSyncAllowed) {
     pollAccountState();
-    statePollTimer = setInterval(pollAccountState, 5000);
+    statePollTimer = setInterval(pollAccountState, 30000);
   }
   const recoveryNotice = recoveredLocalState || stateRecoveryNoticePending;
   const recoveryKey = recoveredLocalStateKey || stateRecoveryKeyPending;

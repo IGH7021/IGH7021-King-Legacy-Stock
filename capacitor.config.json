@@ -1,0 +1,16 @@
+{
+  "appId": "com.igh7021.kinglegacystock",
+  "appName": "King Legacy Stock",
+  "webDir": "mobile/www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "CapacitorCookies": {
+      "enabled": true
+    }
+  }
+}

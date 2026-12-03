@@ -6,6 +6,19 @@ server/data.json
 .env.*
 !.env.example
 node_modules/
+desktop/bin/
+desktop/obj/
+desktop/publish/
+desktop/installer-staging/
+desktop/dist/
+/mobile/www/
+/android/.gradle/
+/android/local.properties
+/android/app/build/
+/android/build/
+/android/capacitor-cordova-android-plugins/
+/android/app/src/main/assets/public/
+/android/app/src/main/assets/capacitor.plugins.json
 
 # Local editor and OS files
 .vscode/*.log

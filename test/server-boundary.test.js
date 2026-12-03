@@ -11,17 +11,25 @@ const listening = new Promise((resolve, reject) => {
   server.listen(0, "127.0.0.1", resolve);
 });
 
-function request(path) {
+function request(path, options = {}) {
   return new Promise((resolve, reject) => {
     const req = http.request({
       host: "127.0.0.1",
       port: server.address().port,
       path,
+      method: options.method || "GET",
+      headers: options.headers || {},
     }, response => {
-      response.resume();
-      response.on("end", () => resolve(response));
+      const chunks = [];
+      response.on("data", chunk => chunks.push(chunk));
+      response.on("end", () => resolve({
+        statusCode: response.statusCode,
+        headers: response.headers,
+        body: Buffer.concat(chunks).toString("utf8"),
+      }));
     });
     req.once("error", reject);
+    if (options.body) req.write(options.body);
     req.end();
   });
 }
@@ -48,6 +56,64 @@ test("static requests cannot access test files or nested test paths", async () =
 
   const publicAsset = await request("/css/style.css");
   assert.equal(publicAsset.statusCode, 200);
+});
+
+test("Android admin OAuth returns a one-time app session code", async () => {
+  await listening;
+  const originalFetch = global.fetch;
+  const envKeys = ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "GITHUB_ADMIN_USERNAME", "GITHUB_OAUTH_STATE_SECRET"];
+  const previousEnv = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, {
+    GITHUB_CLIENT_ID: "test-client",
+    GITHUB_CLIENT_SECRET: "test-secret",
+    GITHUB_ADMIN_USERNAME: "test-admin",
+    GITHUB_OAUTH_STATE_SECRET: "test-mobile-oauth-state-secret-with-enough-length",
+  });
+  global.fetch = async url => String(url) === "https://github.com/login/oauth/access_token"
+    ? { ok: true, json: async () => ({ access_token: "test-access-token" }) }
+    : { ok: true, json: async () => ({ id: 1, login: "test-admin" }) };
+
+  try {
+    const start = await request("/api/auth/github?mobile=1");
+    assert.equal(start.statusCode, 302);
+    const authorizationUrl = new URL(start.headers.location);
+    const callback = await request(`/api/auth/github/callback?code=oauth-code&state=${encodeURIComponent(authorizationUrl.searchParams.get("state"))}`);
+    assert.equal(callback.statusCode, 302);
+    const appLink = new URL(callback.headers.location);
+    assert.equal(appLink.protocol, "com.igh7021.kinglegacystock:");
+    assert.equal(appLink.searchParams.get("github"), "code");
+
+    const requestOptions = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: appLink.searchParams.get("code") }),
+    };
+    const exchanged = await request("/api/auth/mobile-session", requestOptions);
+    assert.equal(exchanged.statusCode, 200);
+    const session = JSON.parse(exchanged.body);
+    assert.equal(session.admin, true);
+    assert.equal((await request("/api/auth/mobile-session", requestOptions)).statusCode, 401);
+    const logout = await request("/api/auth/logout", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+    assert.equal(logout.statusCode, 204);
+    assert.equal((await request("/api/auth/session", {
+      headers: { Authorization: `Bearer ${session.token}` },
+    })).statusCode, 401);
+
+    const webStart = await request("/api/auth/github");
+    const webAuthorizationUrl = new URL(webStart.headers.location);
+    const webCallback = await request(`/api/auth/github/callback?code=oauth-code&state=${encodeURIComponent(webAuthorizationUrl.searchParams.get("state"))}`);
+    assert.equal(webCallback.statusCode, 302);
+    assert.match(webCallback.headers.location, /\/\?github=success$/);
+  } finally {
+    global.fetch = originalFetch;
+    for (const key of envKeys) {
+      if (previousEnv[key] === undefined) delete process.env[key];
+      else process.env[key] = previousEnv[key];
+    }
+  }
 });
 
 test.after(async () => {
