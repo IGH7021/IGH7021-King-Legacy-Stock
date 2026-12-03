@@ -1,9 +1,21 @@
 const STORAGE_KEY = "igh_kinglegacy_state";
 const THEME_KEY = "igh_theme";
 const LANG_KEY = "igh_lang";
-const APP_VERSION = "V.4.65";
+const APP_VERSION = "V.4.66";
 const STATE_SCHEMA_VERSION = 6;
 const APP_CHANGELOG = [
+  {
+    version: "V.4.66",
+    date: "2026-12-04",
+    changes: {
+      th: [
+        "กำหนดให้แอป Android รองรับ Android 12 (API 31) ขึ้นไปเท่านั้น",
+      ],
+      en: [
+        "Set Android 12 (API 31) as the minimum supported version.",
+      ],
+    },
+  },
   {
     version: "V.4.65",
     date: "2026-12-04",

@@ -6,8 +6,8 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
-def appVersionCode = project.findProperty("appVersionCode") ?: "4065"
-def appVersionName = project.findProperty("appVersionName") ?: "4.65"
+def appVersionCode = project.findProperty("appVersionCode") ?: "4066"
+def appVersionName = project.findProperty("appVersionName") ?: "4.66"
 
 android {
     namespace = "com.igh7021.kinglegacystock"
