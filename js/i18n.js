@@ -270,6 +270,7 @@ const I18N = {
     craft_confirm_quantity: "คราฟ {quantity} ชิ้น", craft_confirm: "คราฟ",
     craft_quantity_invalid: "กรอกจำนวนเต็มตั้งแต่ 1 ถึง {max}",
     craft_name_only_recipe: "ไม่มีสูตรคราฟในระบบ จะแสดงชื่อนี้เป็นวัตถุดิบเท่านั้น",
+    recipe_output_hint: "ต้องเพิ่มไอเทมผลลัพธ์ในคลังก่อน จึงจะเลือกสูตรคราฟได้",
     unit_pieces_slash: "ชิ้น /", unit_baht: "บาท", label_description: "รายละเอียด",
     btn_cancel: "ยกเลิก", btn_save_product: "บันทึกสินค้า",
 
@@ -587,6 +588,7 @@ const I18N = {
     craft_confirm_quantity: "Craft {quantity} items", craft_confirm: "Craft",
     craft_quantity_invalid: "Enter a whole quantity from 1 to {max}.",
     craft_name_only_recipe: "No crafting recipe exists yet; this item is shown by name only.",
+    recipe_output_hint: "Add the output item to inventory first, then select it here.",
     unit_pieces_slash: "pcs /", unit_baht: "baht", label_description: "Description",
     btn_cancel: "Cancel", btn_save_product: "Save Product",
 

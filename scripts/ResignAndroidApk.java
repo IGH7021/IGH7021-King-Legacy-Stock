@@ -16,9 +16,9 @@ import java.util.List;
 
 public final class ResignAndroidApk {
     public static void main(String[] args) throws Exception {
-        if (args.length != 5) {
+        if (args.length != 6) {
             throw new IllegalArgumentException(
-                    "Usage: ResignAndroidApk <input.apk> <output.apk> <keystore> <alias> <password>");
+                    "Usage: ResignAndroidApk <input.apk> <output.apk> <keystore> <alias> <password> <minSdkVersion>");
         }
 
         Path input = Path.of(args[0]).toAbsolutePath().normalize();
@@ -26,6 +26,8 @@ public final class ResignAndroidApk {
         Path keystorePath = Path.of(args[2]).toAbsolutePath().normalize();
         String alias = args[3];
         char[] password = args[4].toCharArray();
+        int minSdkVersion = Integer.parseInt(args[5]);
+        if (minSdkVersion < 1) throw new IllegalArgumentException("Minimum SDK version must be positive.");
         if (!Files.isRegularFile(input)) throw new IllegalArgumentException("Input APK was not found.");
         if (!Files.isRegularFile(keystorePath)) throw new IllegalArgumentException("Signing keystore was not found.");
         if (input.equals(output)) throw new IllegalArgumentException("Input and output APK paths must differ.");
@@ -63,7 +65,7 @@ public final class ResignAndroidApk {
         new ApkSigner.Builder(List.of(signerConfig))
                 .setInputApk(input.toFile())
                 .setOutputApk(output.toFile())
-                .setMinSdkVersion(31)
+                .setMinSdkVersion(minSdkVersion)
                 .setV1SigningEnabled(true)
                 .setV2SigningEnabled(true)
                 .setV3SigningEnabled(true)
@@ -75,6 +77,9 @@ public final class ResignAndroidApk {
         ApkVerifier.Result verification = new ApkVerifier.Builder(output.toFile()).build().verify();
         if (!verification.isVerified()) {
             throw new IllegalStateException("Re-signed APK did not verify: " + verification.getErrors());
+        }
+        if (minSdkVersion >= 24 && !verification.isVerifiedUsingV2Scheme()) {
+            throw new IllegalStateException("Re-signed APK is missing the V2 signature required for Android 7.0 and newer.");
         }
         List<X509Certificate> signerCertificates = verification.getSignerCertificates();
         if (signerCertificates.size() != 1 || !signerCertificates.get(0).equals(certificates.get(0))) {

@@ -360,3 +360,49 @@ test("recipe editor saves a new recipe when the output field is named name", () 
   });
   assert.equal(saves, 1);
 });
+
+test("recipe editor preserves the existing recipes when saving fails", () => {
+  const state = {
+    products: [{ id: "output", name: "Acrospear", category: "ดาบ" }, { id: "fang", name: "Dragon Fang" }],
+    recipes: [{ name: "Existing", ingredients: [["Dragon Fang", 1]] }],
+    activityLog: [],
+    settings: { categories: ["ดาบ"] },
+  };
+  const originalRecipes = state.recipes;
+  const materialRow = {
+    querySelector(selector) {
+      return selector.includes("ingredientProduct") ? { value: "Dragon Fang" } : { value: "2" };
+    },
+  };
+  const fields = {
+    name: { value: "Acrospear" },
+    category: { value: "ดาบ" },
+    rarity: { value: "none" },
+  };
+  const context = vm.createContext({
+    state,
+    RECIPES: [],
+    RARITY_ORDER: ["none"],
+    CATEGORY_ORDER: ["ดาบ"],
+    document: {
+      addEventListener() {},
+      getElementById: () => null,
+      querySelectorAll: selector => selector === ".recipe-ingredient-editor-row" ? [materialRow] : [],
+    },
+    genId: () => "activity-1",
+    saveState: () => false,
+    renderCrafting() {},
+    renderProducts() {},
+    closeModal() {},
+    toast() {},
+    rarityLabel: value => value,
+  });
+  vm.runInContext(fs.readFileSync(require.resolve("../js/crafting.js"), "utf8"), context);
+  vm.runInContext("editingRecipeVariants = [{ ingredients: [], componentRecipes: [] }]", context);
+
+  context.handleRecipeEditorSubmit({ preventDefault() {}, target: { elements: { namedItem: name => fields[name] } } });
+
+  assert.equal(state.recipes, originalRecipes);
+  assert.deepEqual(state.recipes.map(recipe => recipe.name), ["Existing"]);
+  assert.deepEqual(state.activityLog, []);
+});

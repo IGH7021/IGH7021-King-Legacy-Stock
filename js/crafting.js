@@ -522,7 +522,7 @@ function handleRecipeEditorSubmit(event) {
     toast("กรุณากรอกข้อมูลสูตรและวัตถุดิบให้ครบ", "error");
     return;
   }
-  const recipes = getRecipes();
+  const recipes = [...getRecipes()];
   const existingRecipe = editingRecipeName ? recipes.find(recipe => recipe.name === editingRecipeName) : null;
   const recipeVariants = editingRecipeVariants.map(variant => ({
     ingredients: variant.ingredients.map(item => [...item]),
@@ -554,9 +554,20 @@ function handleRecipeEditorSubmit(event) {
     if (recipes.some(recipe => recipe.name.toLowerCase() === payload.name.toLowerCase())) { toast("มีสูตรชื่อนี้แล้ว", "error"); return; }
     recipes.unshift(payload);
   }
+  const previousRecipes = state.recipes;
+  const previousActivityLog = state.activityLog;
+  const previousActivityEntries = Array.isArray(previousActivityLog) ? [...previousActivityLog] : null;
   state.recipes = recipes;
   addRecipeActivity(editingRecipeName ? "แก้ไขสูตรคราฟ" : "เพิ่มสูตรคราฟ", payload.name, `${payload.ingredients.length} วัตถุดิบหลัก • ${recipeVariants.reduce((count, variant) => count + variant.componentRecipes.length, 0)} สูตรวัตถุดิบคราฟ`);
-  saveState();
+  if (saveState() === false) {
+    state.recipes = previousRecipes;
+    if (previousActivityEntries) {
+      previousActivityLog.splice(0, previousActivityLog.length, ...previousActivityEntries);
+    }
+    state.activityLog = previousActivityLog;
+    renderCrafting();
+    return;
+  }
   renderCrafting();
   renderProducts();
   closeModal("crafting-editor-modal");

@@ -1,9 +1,23 @@
 const STORAGE_KEY = "igh_kinglegacy_state";
 const THEME_KEY = "igh_theme";
 const LANG_KEY = "igh_lang";
-const APP_VERSION = "V.4.67";
+const APP_VERSION = "V.4.68";
 const STATE_SCHEMA_VERSION = 6;
 const APP_CHANGELOG = [
+  {
+    version: "V.4.68",
+    date: "2026-12-04",
+    changes: {
+      th: [
+        "ปรับหน้าเว็บและแอปให้โหลดไฟล์ JavaScript เวอร์ชันล่าสุด และไม่แจ้งบันทึกสูตรคราฟสำเร็จหากจัดเก็บข้อมูลไม่สำเร็จ",
+        "ปรับขั้นต่ำแอป Android เป็น Android 8 (API 26) และเซ็น APK ให้รองรับ Android รุ่นดังกล่าว",
+      ],
+      en: [
+        "Refreshes cached web and app scripts and prevents a false success message when a crafting recipe cannot be saved.",
+        "Lowers the Android minimum to Android 8 (API 26) and signs the APK for compatibility with those devices.",
+      ],
+    },
+  },
   {
     version: "V.4.67",
     date: "2026-12-04",
