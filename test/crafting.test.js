@@ -306,3 +306,57 @@ test("recipe editor exposes the selected craft-only ingredient on its linked for
   assert.match(componentEditor.innerHTML, /Fortune Tales/);
   assert.match(componentEditor.innerHTML, /Seas Wraith/);
 });
+
+test("recipe editor saves a new recipe when the output field is named name", () => {
+  const productField = { value: "Acrospear" };
+  const categoryField = { value: "ดาบ" };
+  const rarityField = { value: "legendary" };
+  const fields = { name: productField, category: categoryField, rarity: rarityField };
+  const form = {
+    name: "crafting-editor-form",
+    elements: { namedItem: name => fields[name] },
+  };
+  const materialRow = {
+    querySelector(selector) {
+      return selector.includes("ingredientProduct") ? { value: "Dragon Fang" } : { value: "2" };
+    },
+  };
+  const state = {
+    products: [{ id: "output", name: "Acrospear", category: "ดาบ" }, { id: "fang", name: "Dragon Fang" }],
+    recipes: [],
+    activityLog: [],
+    settings: { categories: ["ดาบ"] },
+  };
+  let saves = 0;
+  const context = vm.createContext({
+    state,
+    RECIPES: [],
+    RARITY_ORDER: ["none", "legendary"],
+    CATEGORY_ORDER: ["ดาบ"],
+    document: {
+      addEventListener() {},
+      getElementById: () => null,
+      querySelectorAll: selector => selector === ".recipe-ingredient-editor-row" ? [materialRow] : [],
+    },
+    genId: () => "activity-1",
+    saveState: () => { saves++; },
+    renderCrafting() {},
+    renderProducts() {},
+    closeModal() {},
+    toast() {},
+    rarityLabel: value => value,
+  });
+  vm.runInContext(fs.readFileSync(require.resolve("../js/crafting.js"), "utf8"), context);
+  vm.runInContext("editingRecipeVariants = [{ ingredients: [], componentRecipes: [] }]", context);
+
+  context.handleRecipeEditorSubmit({ preventDefault() {}, target: form });
+
+  assert.equal(state.recipes.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(state.recipes[0])), {
+    name: "Acrospear",
+    category: "ดาบ",
+    rarity: "legendary",
+    ingredients: [["Dragon Fang", 2]],
+  });
+  assert.equal(saves, 1);
+});

@@ -175,7 +175,6 @@ html.light .ingredient-option { color: #334155; }
 .dashboard-primary-stats > .glass-card:first-child { background: linear-gradient(135deg, rgba(249,115,22,.16), rgba(30,35,60,.5)); }
 .dashboard-primary-stats > .glass-card p:last-child, .dashboard-today-stats > .glass-card p:last-child { letter-spacing: .01em; }
 .dashboard-quick-banner { display: none; }
-.dashboard-today-stats { display: none; }
 .dashboard-chart-panel { background: #f8fafc; color: #172033; border-color: rgba(255,255,255,.16); }
 .dashboard-chart-panel .text-slate-400 { color: #64748b; }
 .dashboard-insights > .glass-card, .dashboard-timeline { border-color: rgba(148,163,184,.16); }

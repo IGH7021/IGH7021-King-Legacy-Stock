@@ -1,0 +1,21 @@
+<Window x:Class="KingLegacyStock.Desktop.WebsiteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="King Legacy Stock" Height="900" Width="1440" MinHeight="600" MinWidth="900"
+        Background="#090D18" WindowStartupLocation="CenterScreen"
+        StateChanged="WebsiteWindow_OnStateChanged"
+        SizeChanged="WebsiteWindow_OnSizeChanged"
+        LocationChanged="WebsiteWindow_OnLocationChanged">
+    <Grid>
+        <wv2:WebView2 x:Name="WebsiteView"/>
+        <Border x:Name="StartupErrorPanel" Visibility="Collapsed" Background="#090D18">
+            <StackPanel Width="620" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="เปิด King Legacy Stock ไม่สำเร็จ" Foreground="#F87171"
+                           FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <TextBlock x:Name="StartupErrorMessage" Foreground="#E8EAF1"
+                           TextWrapping="Wrap" FontSize="15"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

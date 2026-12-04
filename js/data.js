@@ -1,9 +1,23 @@
 const STORAGE_KEY = "igh_kinglegacy_state";
 const THEME_KEY = "igh_theme";
 const LANG_KEY = "igh_lang";
-const APP_VERSION = "V.4.66";
+const APP_VERSION = "V.4.67";
 const STATE_SCHEMA_VERSION = 6;
 const APP_CHANGELOG = [
+  {
+    version: "V.4.67",
+    date: "2026-12-04",
+    changes: {
+      th: [
+        "แก้ไขฟอร์มให้เพิ่มสูตรคราฟใหม่ได้ตามปกติ",
+        "เพิ่มหน้าต่างเลือกตำแหน่งบันทึกไฟล์ส่งออกในแอป Windows และแสดงสถิติยอดขายวันนี้ 4 รายการอีกครั้ง",
+      ],
+      en: [
+        "Fixed the recipe editor so new crafting recipes can be added successfully.",
+        "Added a save-location picker for exported files in the Windows app and restored all four daily sales statistics.",
+      ],
+    },
+  },
   {
     version: "V.4.66",
     date: "2026-12-04",

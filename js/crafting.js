@@ -337,13 +337,16 @@ function openRecipeEditor(recipeName = null) {
   const form = document.getElementById("crafting-editor-form");
   const recipe = recipeName ? getRecipes().find(item => item.name === recipeName) : null;
   form.reset();
+  const nameField = form.elements.namedItem("name");
+  const rarityField = form.elements.namedItem("rarity");
+  const categoryField = form.elements.namedItem("category");
   const outputNames = [...new Set(state.products.map(product => product.name))].sort((a, b) => a.localeCompare(b));
-  form.name.innerHTML = `<option value="">เลือกไอเทมผลลัพธ์</option>` + outputNames.map(name => `<option value="${craftingEscape(name)}">${craftingEscape(name)}</option>`).join("");
-  form.rarity.innerHTML = RARITY_ORDER.map(rarity => `<option value="${rarity}">${rarityLabel(rarity)}</option>`).join("");
+  nameField.innerHTML = `<option value="">เลือกไอเทมผลลัพธ์</option>` + outputNames.map(name => `<option value="${craftingEscape(name)}">${craftingEscape(name)}</option>`).join("");
+  rarityField.innerHTML = RARITY_ORDER.map(rarity => `<option value="${rarity}">${rarityLabel(rarity)}</option>`).join("");
   const recipeCategories = [...new Set([...(state.settings.categories || CATEGORY_ORDER), "อื่นๆ", recipe?.category].filter(Boolean))];
-  form.category.innerHTML = recipeCategories.map(category => `<option value="${craftingEscape(category)}">${craftingEscape(category)}</option>`).join("");
-  form.rarity.value = recipe?.rarity || "none";
-  form.category.value = recipe?.category || recipeProduct(recipe || {})?.category || "ของวัตถุดิบ";
+  categoryField.innerHTML = recipeCategories.map(category => `<option value="${craftingEscape(category)}">${craftingEscape(category)}</option>`).join("");
+  rarityField.value = recipe?.rarity || "none";
+  categoryField.value = recipe?.category || recipeProduct(recipe || {})?.category || "ของวัตถุดิบ";
   document.getElementById("crafting-editor-title").textContent = recipe ? "แก้ไขสูตรคราฟ" : "เพิ่มสูตรคราฟ";
   editingRecipeVariants = recipe
     ? [{
@@ -362,9 +365,9 @@ function openRecipeEditor(recipeName = null) {
     : [{ ingredients: [["", 1]], componentRecipes: [] }];
   renderRecipeVariantEditor();
   if (recipe) {
-    form.name.value = recipe.name;
+    nameField.value = recipe.name;
   }
-  updateRecipeImagePreview(form.name.value);
+  updateRecipeImagePreview(nameField.value);
   openModal("crafting-editor-modal");
 }
 
@@ -495,6 +498,9 @@ function collectRecipeIngredients() {
 function handleRecipeEditorSubmit(event) {
   event.preventDefault();
   const form = event.target;
+  const nameField = form.elements.namedItem("name");
+  const categoryField = form.elements.namedItem("category");
+  const rarityField = form.elements.namedItem("rarity");
   saveRecipeEditorVariant();
   const invalidComponentRecipe = editingRecipeVariants.some(variant => {
     const targets = new Set();
@@ -512,7 +518,7 @@ function handleRecipeEditorSubmit(event) {
         || component.ingredients.some(([name, amount]) => !name || !Number.isFinite(amount) || amount <= 0);
     });
   });
-  if (!form.name.value.trim() || editingRecipeVariants.some(variant => !variant.ingredients.length) || invalidComponentRecipe) {
+  if (!nameField.value.trim() || editingRecipeVariants.some(variant => !variant.ingredients.length) || invalidComponentRecipe) {
     toast("กรุณากรอกข้อมูลสูตรและวัตถุดิบให้ครบ", "error");
     return;
   }
@@ -529,7 +535,7 @@ function handleRecipeEditorSubmit(event) {
     ? (getRecipes().find(recipe => recipe.name === editingRecipeName)?.alternatives || []).map(variant => variant.salePrice)
     : [];
   const payload = {
-    name: form.name.value.trim(), category: form.category.value, rarity: form.rarity.value,
+    name: nameField.value.trim(), category: categoryField.value, rarity: rarityField.value,
     ingredients: recipeVariants[0].ingredients,
     ...(recipeVariants[0].componentRecipes.length ? { componentRecipes: recipeVariants[0].componentRecipes } : {}),
     ...(recipeVariants.length > 1 ? { alternatives: recipeVariants.slice(1).map(variant => ({
@@ -594,7 +600,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("add-recipe-menu-btn")?.addEventListener("click", () => { document.getElementById("add-entry-menu").classList.add("hidden"); document.getElementById("add-entry-btn")?.setAttribute("aria-expanded", "false"); openRecipeEditor(); });
   document.getElementById("crafting-editor-form")?.addEventListener("submit", handleRecipeEditorSubmit);
-  document.getElementById("crafting-editor-form")?.elements.name.addEventListener("change", event => updateRecipeImagePreview(event.target.value));
+  document.getElementById("crafting-editor-form")?.elements.namedItem("name").addEventListener("change", event => updateRecipeImagePreview(event.target.value));
   document.getElementById("recipe-variant-select")?.addEventListener("change", event => {
     saveRecipeEditorVariant();
     selectedRecipeVariantIndex = Number(event.target.value) || 0;

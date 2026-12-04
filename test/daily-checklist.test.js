@@ -26,14 +26,22 @@ function createDashboardContext(initialState = {}) {
     get() { return { length: (this.innerHTML.match(/<option\b/g) || []).length }; },
   });
   const elements = {
+    "stat-total-sales": element(),
+    "stat-sold-qty": element(),
+    "stat-sale-count": element(),
+    "stat-remaining": element(),
     "daily-checklist-list": element(),
     "checklist-history-date": select,
     "daily-checklist-date": element(),
     "daily-checklist-empty": element(),
     "daily-checklist-form": element(),
+    "stat-today-sales": element(),
+    "stat-today-qty": element(),
+    "stat-today-sale-count": element(),
+    "stat-today-orders": element(),
   };
-  const state = { dailyChecklist: {}, ...initialState };
-  const appTime = { ...time, dateKey: () => today };
+  const state = { products: [], sales: [], farmOrders: [], upgradeOrders: [], dailyChecklist: {}, ...initialState };
+  const appTime = { ...time, dateKey: () => today, dayStart: () => time.startOfDateKey(today) };
   const context = vm.createContext({
     state,
     APP_TIME: appTime,
@@ -43,6 +51,9 @@ function createDashboardContext(initialState = {}) {
       getElementById: id => elements[id] || null,
     },
     t: key => key,
+    fmtBaht: value => `฿${value}`,
+    fmtNum: value => String(value),
+    remaining: product => Math.max(0, Number(product.stock || 0) - Number(product.sold || 0)),
     genId: (() => { let index = 0; return prefix => `${prefix}-${++index}`; })(),
     saveState: () => { saves++; },
     toast: message => messages.push(message),
@@ -111,4 +122,33 @@ test("invalid checklist history dates and malformed tasks do not break rendering
   assert.match(elements["daily-checklist-list"].innerHTML, /Visible/);
   assert.doesNotMatch(elements["daily-checklist-list"].innerHTML, /Bad date/);
   assert.ok(state.dailyChecklist["2026-02-31"]);
+});
+
+test("dashboard shows only today's sales totals, quantities, sale items, and orders", () => {
+  const start = time.startOfDateKey("2026-11-18");
+  const { context, elements } = createDashboardContext({
+    sales: [
+      { date: start + 1000, money: 25, quantity: 3 },
+      { date: start - 1000, money: 90, quantity: 9 },
+    ],
+    farmOrders: [{ date: start + 2000, money: 20, pricingMode: "hour", hours: 2 }],
+    upgradeOrders: [{ date: start + 3000, money: 5, quantity: 1 }],
+  });
+
+  context.renderDashboard();
+
+  assert.equal(elements["stat-today-sales"].textContent, "฿50");
+  assert.equal(elements["stat-today-qty"].textContent, "6");
+  assert.equal(elements["stat-today-sale-count"].textContent, "1");
+  assert.equal(elements["stat-today-orders"].textContent, "3");
+});
+
+test("four daily sales cards remain visible beside the daily checklist", () => {
+  const html = fs.readFileSync(require.resolve("../index.html"), "utf8");
+  const css = fs.readFileSync(require.resolve("../css/style.css"), "utf8");
+
+  for (const id of ["stat-today-sales", "stat-today-qty", "stat-today-sale-count", "stat-today-orders"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.doesNotMatch(css, /\.dashboard-today-stats\s*\{\s*display:\s*none\s*;?\s*\}/);
 });

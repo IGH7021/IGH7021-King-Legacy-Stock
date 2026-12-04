@@ -9,6 +9,7 @@ node_modules/
 desktop/bin/
 desktop/obj/
 desktop/publish/
+desktop/wwwroot/
 desktop/installer-staging/
 desktop/dist/
 /mobile/www/

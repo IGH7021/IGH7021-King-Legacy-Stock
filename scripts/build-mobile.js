@@ -3,7 +3,10 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const output = path.join(root, "mobile", "www");
-const appVersion = "4.66";
+const dataSource = fs.readFileSync(path.join(root, "js", "data.js"), "utf8");
+const version = dataSource.match(/const APP_VERSION = "V\.(\d+)\.(\d+)";/);
+if (!version) throw new Error("Could not read the mobile version from js/data.js.");
+const appVersion = `${version[1]}.${version[2]}`;
 
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
