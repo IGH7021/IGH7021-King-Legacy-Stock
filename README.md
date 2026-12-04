@@ -64,7 +64,7 @@ npm run migrate:supabase
 
 แอปรองรับการย้อนกลับด้วยปุ่ม Android, เปิดลิงก์ภายนอกด้วยแท็บเบราว์เซอร์ และส่งออกไฟล์ผ่านเมนูแชร์ของ Android การยืนยัน OAuth จะกลับเข้าแอปด้วย custom URL scheme
 
-แอปต้องใช้ Android 12 (API 31) ขึ้นไป ระบบจะปฏิเสธการติดตั้งบน Android รุ่นที่เก่ากว่านี้ ดาวน์โหลด APK รุ่นล่าสุดได้จาก [GitHub Releases v4.67](https://github.com/IGH7021/IGH7021-King-Legacy-Stock/releases/tag/v4.67) หากติดตั้งรุ่นเดิมไว้ ให้เปิด APK รุ่นใหม่และยืนยัน **Update** ใน Android Package Installer; ต้องใช้ application ID และ signing key เดียวกัน ซึ่ง build รุ่นนี้ใช้ debug signing key เดิมของเครื่อง build ไม่ใช่แพ็กเกจสำหรับ Google Play
+แอปต้องใช้ Android 12 (API 31) ขึ้นไป ระบบจะปฏิเสธการติดตั้งบน Android รุ่นที่เก่ากว่านี้ ดาวน์โหลด APK รุ่นล่าสุดได้จาก [GitHub Releases v4.67](https://github.com/IGH7021/IGH7021-King-Legacy-Stock/releases/tag/v4.67) หากติดตั้งรุ่นเดิมไว้ ให้เปิด APK รุ่นใหม่และยืนยัน **Update** ใน Android Package Installer; ต้องใช้ application ID และ signing key เดียวกัน ซึ่ง build รุ่นนี้ใช้ debug signing key เดิมของเครื่อง build ไม่ใช่แพ็กเกจสำหรับ Google Play การล็อกอินด้วย GitHub บน Android ยังต้องใช้ backend ที่ deploy CORS สำหรับแอปแล้ว
 
 ### สร้าง APK สำหรับทดสอบ
 
