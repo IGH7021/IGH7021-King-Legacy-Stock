@@ -81,6 +81,17 @@ npm run mobile:android:debug
 
 For each version, upload only `KingLegacyStock-Setup.exe` and `KingLegacyStock.apk` to the matching GitHub Release tag. Build every Android APK with the same signing key for in-place updates; never commit or publish the keystore.
 
+APK ที่ build จาก GitHub Actions ใช้ signing key ชั่วคราวของ runner ห้ามอัปโหลดไฟล์นั้นไปยัง Release โดยตรง ให้ดาวน์โหลด artifact แล้วเซ็นในเครื่องด้วย key เดิมก่อน:
+
+```powershell
+New-Item -ItemType Directory -Force .\release-assets | Out-Null
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\resign-android-apk.ps1 `
+  -InputApk .\KingLegacyStock.apk `
+  -OutputApk .\release-assets\KingLegacyStock.apk
+```
+
+The GitHub Actions APK uses an ephemeral runner key and must not be published directly. Download the artifact and re-sign it locally with the existing key before adding it to a Release.
+
 รายละเอียดการทำงานของ Node API และการตั้งค่า OAuth ดูที่ [server/README.md](./server/README.md)
 
 ## การเข้าสู่ระบบและ OAuth
