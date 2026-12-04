@@ -51,13 +51,12 @@ npm run migrate:supabase
 
 แอป Windows บรรจุ HTML, CSS, JavaScript และรูปภาพของเว็บทั้งชุดไว้ในโปรแกรม WPF/WebView2 และเชื่อม API ออนไลน์เดิมผ่าน local server ในเครื่อง จึงใช้หน้าเว็บเดียวกันแทนการเขียนหน้าจอ native แยก
 
-- ดาวน์โหลดตัวติดตั้งจาก [GitHub Releases](https://github.com/IGH7021/IGH7021-King-Legacy-Stock/releases/tag/v4.64)
+- ดาวน์โหลดตัวติดตั้ง Windows และ APK รุ่นล่าสุดจาก [GitHub Releases](https://github.com/IGH7021/IGH7021-King-Legacy-Stock/releases/tag/v4.67)
 - รุ่นที่เผยแพร่มีสำเนา JSON แยกต่อบัญชีไว้ในโฟลเดอร์ที่เลือกได้จาก **Settings → General → Local data storage** (ค่าเริ่มต้น `%LOCALAPPDATA%\KingLegacyStock\Data`)
 - ยังคงซิงก์กับ Supabase เพื่อใช้ข้ามอุปกรณ์ และตรวจข้อมูลจากอุปกรณ์อื่นทุก 30 วินาที
 - ไฟล์ข้อมูลในเครื่องยังไม่ได้เข้ารหัส ควรเก็บไว้ในโฟลเดอร์ที่ป้องกันด้วยบัญชี Windows ของคุณ
 - ต้องมี Microsoft Edge WebView2 Runtime
-
-> Release ข้างต้นเป็นตัวติดตั้ง Windows เท่านั้น การเปลี่ยนแปลง source ของแอป Windows ยังไม่ได้เผยแพร่ใน repository
+- เมื่อติดตั้งอยู่แล้ว ให้ปิดแอปแล้วเปิด `KingLegacyStock-Setup.exe` รุ่นใหม่ จากนั้นเลือกโฟลเดอร์เดิมเพื่ออัปเดตโดยไม่สร้างสำเนาใหม่
 
 ## แอป Android
 
@@ -65,18 +64,18 @@ npm run migrate:supabase
 
 แอปรองรับการย้อนกลับด้วยปุ่ม Android, เปิดลิงก์ภายนอกด้วยแท็บเบราว์เซอร์ และส่งออกไฟล์ผ่านเมนูแชร์ของ Android การยืนยัน OAuth จะกลับเข้าแอปด้วย custom URL scheme
 
-แอปต้องใช้ Android 12 (API 31) ขึ้นไป ระบบจะปฏิเสธการติดตั้งบน Android รุ่นที่เก่ากว่านี้ ดาวน์โหลด APK ทดสอบได้จาก [GitHub Pre-release v4.66](https://github.com/IGH7021/IGH7021-King-Legacy-Stock/releases/tag/v4.66) รุ่นนี้ใช้ debug signing และยังไม่ใช่รุ่นสำหรับลูกค้า; การติดตั้งทับรุ่นที่เซ็นด้วยคีย์อื่นอาจทำไม่ได้ และ Android GitHub Sign-in ต้องใช้ backend ที่ deploy CORS สำหรับแอปแล้ว
+แอปต้องใช้ Android 12 (API 31) ขึ้นไป ระบบจะปฏิเสธการติดตั้งบน Android รุ่นที่เก่ากว่านี้ ดาวน์โหลด APK รุ่นล่าสุดได้จาก [GitHub Releases v4.67](https://github.com/IGH7021/IGH7021-King-Legacy-Stock/releases/tag/v4.67) หากติดตั้งรุ่นเดิมไว้ ให้เปิด APK รุ่นใหม่และยืนยัน **Update** ใน Android Package Installer; ต้องใช้ application ID และ signing key เดียวกัน ซึ่ง build รุ่นนี้ใช้ debug signing key เดิมของเครื่อง build ไม่ใช่แพ็กเกจสำหรับ Google Play
 
 ### สร้าง APK สำหรับทดสอบ
 
-ต้องใช้ Node.js 24 ขึ้นไป, JDK 21 และ Android SDK Platform/Build Tools API 37 โดยคำสั่ง build จะเตรียมและซิงก์ไฟล์เว็บ พร้อมกำหนดเวอร์ชัน Android จาก `APP_VERSION` ใน `js/data.js`:
+ต้องใช้ Node.js 24 ขึ้นไป, JDK 21 และ Android SDK Platform/Build Tools API 36 โดยคำสั่ง build จะเตรียมและซิงก์ไฟล์เว็บ พร้อมกำหนดเวอร์ชัน Android จาก `APP_VERSION` ใน `js/data.js`:
 
 ```powershell
 npm ci --include=dev
 npm run mobile:android:debug
 ```
 
-ไฟล์ติดตั้งสำหรับทดสอบอยู่ที่ `android/app/build/outputs/apk/debug/app-debug.apk` APK นี้ใช้ debug signing สำหรับทดสอบ/ติดตั้งเอง ยังไม่ใช่แพ็กเกจลง Google Play; การเผยแพร่บน Play Store ต้องตั้งค่า release signing และบัญชีผู้พัฒนาก่อน
+ไฟล์ APK สำหรับเผยแพร่อยู่ที่ `android/app/build/outputs/apk/debug/KingLegacyStock.apk` โดยไฟล์ `app-debug.apk` ยังคงเป็นผลลัพธ์ดั้งเดิมของ Gradle ทั้งสองใช้ debug signing และไม่ใช่แพ็กเกจลง Google Play; การเผยแพร่บน Play Store ต้องตั้งค่า release signing และบัญชีผู้พัฒนาก่อน
 
 รายละเอียดการทำงานของ Node API และการตั้งค่า OAuth ดูที่ [server/README.md](./server/README.md)
 

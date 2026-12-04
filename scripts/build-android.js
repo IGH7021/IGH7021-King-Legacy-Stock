@@ -35,4 +35,10 @@ const result = spawnSync(gradleCommand, isWindows
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status || 1);
 
-console.log("Android APK: android/app/build/outputs/apk/debug/app-debug.apk");
+const apkDirectory = path.join(androidDirectory, "app", "build", "outputs", "apk", "debug");
+const apkPath = path.join(apkDirectory, "app-debug.apk");
+const releaseApkPath = path.join(apkDirectory, "KingLegacyStock.apk");
+if (!fs.existsSync(apkPath)) throw new Error("The Android APK was not created.");
+fs.copyFileSync(apkPath, releaseApkPath);
+
+console.log(`Android APK: ${path.relative(root, releaseApkPath)}`);

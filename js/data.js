@@ -11,10 +11,12 @@ const APP_CHANGELOG = [
       th: [
         "แก้ไขฟอร์มให้เพิ่มสูตรคราฟใหม่ได้ตามปกติ",
         "เพิ่มหน้าต่างเลือกตำแหน่งบันทึกไฟล์ส่งออกในแอป Windows และแสดงสถิติยอดขายวันนี้ 4 รายการอีกครั้ง",
+        "เพิ่มการอัปเดตทับโปรแกรม Windows และกำหนด Android API 36 สำหรับการ build APK รุ่นนี้",
       ],
       en: [
         "Fixed the recipe editor so new crafting recipes can be added successfully.",
         "Added a save-location picker for exported files in the Windows app and restored all four daily sales statistics.",
+        "Enabled in-place Windows app updates and built this APK with Android API 36.",
       ],
     },
   },
