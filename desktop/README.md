@@ -18,4 +18,4 @@ On Windows with the .NET 10 SDK:
 .\desktop\build-installer.ps1
 ```
 
-The self-contained installer is written to `desktop\dist\KingLegacyStock-Setup.exe`. It installs the app and packaged website under the current user's Local AppData Programs folder and adds a Start Menu shortcut. Close the app before running the installer to update it.
+The self-contained installer is written to `desktop\dist\KingLegacyStock-Setup.exe`. It installs the app and packaged website under the current user's Local AppData Programs folder and adds a Start Menu shortcut. When it detects an existing default or legacy installation, it preselects that location and labels the action as an update so the new version replaces the old one instead of creating another copy. Close the app before running the installer. Existing files outside `wwwroot` are preserved.
