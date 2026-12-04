@@ -77,6 +77,10 @@ npm run mobile:android:debug
 
 ไฟล์ APK สำหรับเผยแพร่อยู่ที่ `android/app/build/outputs/apk/debug/KingLegacyStock.apk` โดยไฟล์ `app-debug.apk` ยังคงเป็นผลลัพธ์ดั้งเดิมของ Gradle ทั้งสองใช้ debug signing และไม่ใช่แพ็กเกจลง Google Play; การเผยแพร่บน Play Store ต้องตั้งค่า release signing และบัญชีผู้พัฒนาก่อน
 
+การเผยแพร่แต่ละเวอร์ชัน ให้อัปโหลด `KingLegacyStock-Setup.exe` และ `KingLegacyStock.apk` ไปยัง GitHub Release ที่ใช้ tag ตรงกับ `APP_VERSION` เท่านั้น ต้อง build APK ทุกเวอร์ชันด้วย signing key เดิมเพื่อให้อุปกรณ์อัปเดตทับได้ และห้าม commit หรือเผยแพร่ไฟล์ keystore
+
+For each version, upload only `KingLegacyStock-Setup.exe` and `KingLegacyStock.apk` to the matching GitHub Release tag. Build every Android APK with the same signing key for in-place updates; never commit or publish the keystore.
+
 รายละเอียดการทำงานของ Node API และการตั้งค่า OAuth ดูที่ [server/README.md](./server/README.md)
 
 ## การเข้าสู่ระบบและ OAuth
